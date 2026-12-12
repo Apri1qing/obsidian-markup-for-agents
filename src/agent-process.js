@@ -21,10 +21,12 @@ function agentProcess(processes, rootPid) {
 		if (!children.has(process.parent)) children.set(process.parent, []);
 		children.get(process.parent).push(process);
 	}
+	const root = processes.find((process) => process.pid === rootPid);
+	if (root && /^(claude|codex|agy)$/.test(path.basename(root.command))) return { target: path.basename(root.command), pid: rootPid };
 	let level = children.get(rootPid) || [];
 	const visited = new Set([rootPid]);
 	while (level.length) {
-		const matches = level.filter((p) => /^(claude|codex)$/.test(path.basename(p.command)));
+		const matches = level.filter((p) => /^(claude|codex|agy)$/.test(path.basename(p.command)));
 		if (matches.length) {
 			return matches.length === 1 ? { target: path.basename(matches[0].command), pid: matches[0].pid } : null;
 		}

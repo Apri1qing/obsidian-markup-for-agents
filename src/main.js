@@ -1,11 +1,12 @@
 'use strict';
 
-const { Plugin } = require('obsidian');
+const { Plugin, Notice } = require('obsidian');
 const { EditorView } = require('@codemirror/view');
 
 const { NoteContext } = require('./context.js');
 const { ClaudeIde } = require('./claude-ide.js');
 const { CodexIde } = require('./codex-ide.js');
+const { Agy } = require('./agy.js');
 const { Annotations } = require('./annotations.js');
 const { AgentPanel } = require('./panel.js');
 const { t } = require('./i18n.js');
@@ -16,6 +17,7 @@ module.exports = class MarkupForAgents extends Plugin {
 		this.annotations = new Annotations(this);
 		this.claude = new ClaudeIde(this);
 		this.codex = new CodexIde(this);
+		this.agy = new Agy(this);
 		this.panel = new AgentPanel(this);
 
 		this.annotations.load();
@@ -25,6 +27,15 @@ module.exports = class MarkupForAgents extends Plugin {
 			editorCallback: () => this.claude.mention() });
 		this.addCommand({ id: 'restart-codex-ide-server', name: t('restartCommand'),
 			callback: () => { this.codex.stop(); this.codex.start(); } });
+		for (const action of ['connect', 'disconnect']) {
+			this.addCommand({ id: `${action}-agy`, name: t(action === 'connect' ? 'agyConnect' : 'agyDisconnect'),
+				callback: async () => {
+					try {
+						await this.agy[action]();
+						new Notice(t(action === 'connect' ? 'agyConnected' : 'agyDisconnected'));
+					} catch (error) { this.agy.fail(error); new Notice(`${t('agyError')}: ${error.message}`); }
+				} });
+		}
 
 		this.refreshIde = () => {
 			this.claude.resetSent();
@@ -56,12 +67,13 @@ module.exports = class MarkupForAgents extends Plugin {
 			this.panel.scan();
 		});
 
-		await Promise.all([this.claude.start(), this.codex.start()]);
+		await Promise.all([this.claude.start(), this.codex.start(), this.agy.start()]);
 	}
 
 	onunload() {
 		this.claude.stop();
 		this.codex.stop();
+		this.agy.stop();
 		this.panel.stop();
 		this.annotations.unload();
 	}

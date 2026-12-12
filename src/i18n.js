@@ -26,6 +26,13 @@ const STRINGS = {
 		linesSelected_one: '1 line selected',
 		mentionCommand: 'Mention selection in Claude',
 		restartCommand: 'Restart Codex IDE server',
+		agyConnect: 'Connect agy to this vault',
+		agyDisconnect: 'Disconnect agy from this vault',
+		agyConnected: 'agy connected. Restart agy to load the workspace hooks.',
+		agyDisconnected: 'agy disconnected. Restart agy to unload the workspace hooks.',
+		agyNotConfigured: 'Run “Connect agy to this vault”',
+		agyReady: 'Ready for agy',
+		agyError: 'agy connection error',
 	},
 	zh: {
 		addTo: '添加到 {agent}',
@@ -48,6 +55,13 @@ const STRINGS = {
 		linesSelected: '已选中 {n} 行',
 		mentionCommand: '在 Claude 中提及选区',
 		restartCommand: '重启 Codex IDE 服务',
+		agyConnect: '连接 agy 到当前 Vault',
+		agyDisconnect: '断开当前 Vault 的 agy',
+		agyConnected: 'agy 已配置。请重启 agy 以加载工作区 Hook。',
+		agyDisconnected: 'agy 已断开。请重启 agy 以卸载工作区 Hook。',
+		agyNotConfigured: '请运行「连接 agy 到当前 Vault」',
+		agyReady: 'agy 已就绪',
+		agyError: 'agy 连接错误',
 	},
 };
 

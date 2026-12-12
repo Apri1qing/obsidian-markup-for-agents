@@ -1,16 +1,19 @@
 {
   "name": "obsidian-markup-for-agents",
   "version": "1.0.3",
-  "description": "Annotate passages in your notes and send them, with your selection, to Claude Code and Codex running in Obsidian terminals.",
+  "description": "Annotate passages in your notes and send them, with your selection, to Claude Code, Codex and Antigravity CLI running in Obsidian terminals.",
   "main": "main.js",
   "scripts": {
     "build": "node esbuild.config.mjs",
+    "test": "node --test",
     "version": "node version-bump.mjs && git add manifest.json versions.json"
   },
   "keywords": [
     "obsidian",
     "claude-code",
-    "codex"
+    "codex",
+    "antigravity",
+    "agy"
   ],
   "author": "April",
   "license": "MIT",

@@ -10,7 +10,7 @@ const { t } = require('./i18n.js');
 const SUBMIT_WINDOW_MS = 600;
 const SUBMIT_SETTLE_MS = 1500;
 const TERMINAL = 'terminal:terminal';
-const LABELS = { codex: 'Codex', claude: 'Claude' };
+const LABELS = { codex: 'Codex', claude: 'Claude', agy: 'agy' };
 // Embeds in either link format: ![[name]] and ![alt](path).
 const EMBED = /!\[\[([^\]|#]+)|!\[[^\]]*\]\(<?([^)>]+)>?\)/g;
 const IMAGE_EXTENSION = /^(avif|bmp|gif|jpe?g|png|svg|webp)$/i;
@@ -116,8 +116,7 @@ class AnnotationsModal extends Modal {
 	onClose() { this.contentEl.empty(); }
 }
 
-// Pending annotations reach Claude Code and Codex as their IDE selection, so the terminal only shows
-// the agents' own "selected" marker. They are dropped once a message has been submitted.
+// Pending annotations travel with the selection through each agent's context integration.
 class Annotations {
 	constructor(plugin) {
 		this.plugin = plugin;
@@ -135,7 +134,7 @@ class Annotations {
 			this.nextId = Math.max(0, ...this.annotations.map((a) => a.id));
 		} catch (error) { console.warn('[Markup for Agents] Could not restore drafts', error); }
 		this.context.pending = (target) => this.selectionFor(target);
-		for (const target of ['codex', 'claude']) {
+		for (const target of Object.keys(LABELS)) {
 			plugin.addCommand({ id: `add-to-${target}`, name: t('addTo', { agent: LABELS[target] }),
 				callback: () => {
 					const view = this.context.view();
@@ -144,7 +143,7 @@ class Annotations {
 		}
 		plugin.registerEvent(this.app.workspace.on('editor-menu', (menu, editor, view) => {
 			if (!editor.getSelection().trim()) return;
-			for (const target of ['codex', 'claude']) {
+			for (const target of Object.keys(LABELS)) {
 				menu.addItem((item) => item.setTitle(t('addTo', { agent: LABELS[target] })).setIcon('message-square-plus')
 					.onClick(() => this.promptAdd(target, editor, view)));
 			}
@@ -194,7 +193,7 @@ class Annotations {
 		catch (error) { console.warn('[Markup for Agents] Could not save drafts', error); }
 	}
 	changed() {
-		for (const target of ['codex', 'claude']) this.items(target).forEach((a, i) => { a.index = i + 1; });
+		for (const target of Object.keys(LABELS)) this.items(target).forEach((a, i) => { a.index = i + 1; });
 		this.saveDrafts();
 		this.refreshDecorations();
 		this.plugin.refreshIde();
@@ -271,9 +270,9 @@ class Annotations {
 	// does the first annotation's note stand in for it.
 	selectionFor(target) {
 		const items = this.items(target);
-		const first = items.length && this.app.vault.getAbstractFileByPath(items[0].filePath);
-		if (!first) return null;
+		if (!items.length) return null;
 		const current = this.context.selection();
+		const first = this.app.vault.getAbstractFileByPath(items[0].filePath) || { path: items[0].filePath, name: items[0].fileName };
 		const place = current || { file: first, from: items[0].from, to: items[0].from, text: '' };
 		return { file: place.file, from: place.from, to: place.to, empty: !place.text, text: this.formatBlock(items, current),
 			editor: null, annotations: items.length };
@@ -305,7 +304,7 @@ class Annotations {
 	// The terminal swallows keys before Obsidian's hotkeys see them, so these commands' hotkeys also work from there.
 	onKeyDown(event) {
 		if (!event.defaultPrevented && !event.isComposing) {
-			const id = ['claude', 'codex'].map((target) => `${this.plugin.manifest.id}:add-to-${target}`)
+			const id = Object.keys(LABELS).map((target) => `${this.plugin.manifest.id}:add-to-${target}`)
 				.find((candidate) => this.hasHotkey(candidate, event));
 			if (id) {
 				event.preventDefault();
@@ -341,6 +340,7 @@ class Annotations {
 		if (/^[/!]/.test(draft.text)) return;
 		try {
 			const identity = await identifyTerminal(leaf.view);
+			if (identity?.target === 'agy') return; // agy's Stop hook acknowledges delivery.
 			// Claude Code carries the IDE selection as a marker in the input; a message sent without it has no annotations.
 			const carried = identity?.target !== 'claude' || draft.marker;
 			const ids = identity && carried ? this.items(identity.target).map((a) => a.id) : [];

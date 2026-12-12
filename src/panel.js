@@ -1,7 +1,7 @@
 
 'use strict';
 
-// A panel under each terminal that runs Claude Code or Codex: the note selection shared with the agent and
+// A panel under each agent terminal: the note selection shared with the agent and
 // the annotations waiting for it. The panel is part of Obsidian's interface, so typing in the terminal cannot remove it.
 const { processTable, identifyTerminal } = require('./agent-process.js');
 const { t } = require('./i18n.js');
@@ -11,7 +11,6 @@ const SCAN_MS = 3000;
 const KEEP_MS = 700;
 const RESTORE_INTERVAL_MS = 1500;
 const MAX_RESTORES = 3;
-const LABELS = { claude: 'Claude', codex: 'Codex' };
 // Claude Code draws the shared selection as "[⧉ …]" at the start of its input row.
 const INPUT_MARKER = /^\s*[❯>]\s*(\[⧉[^\]]*\])\s?/;
 // Codex's footer, the rows under its "›" input, names "IDE context" while /ide is on.
@@ -76,11 +75,13 @@ class AgentPanel {
 				panel.annotations.addEventListener('click', () => this.plugin.annotations.openList(panel.target));
 			}
 			const count = this.plugin.annotations.items(panel.target).length;
-			const failure = panel.target === 'codex' ? this.plugin.codex.failure : '';
+			const agy = panel.target === 'agy';
+			const failure = agy ? this.plugin.agy.failure : panel.target === 'codex' ? this.plugin.codex.failure : '';
 			const offline = failure !== '' || (panel.target === 'claude' && this.plugin.claude.clients.size === 0)
-				|| (panel.target === 'codex' && panel.ide === false);
+				|| (panel.target === 'codex' && panel.ide === false) || (agy && (!this.plugin.agy.configured || !this.plugin.agy.server));
 			// Claude Code shows what it will attach as a marker in its input; the panel shows that marker's text.
-			const label = failure ? t('channelError') : offline ? t('notConnected') : panel.target === 'claude' ? panel.marker : editor;
+			const label = failure ? t(agy ? 'agyError' : 'channelError') : offline ? t(agy ? 'agyNotConfigured' : 'notConnected')
+				: panel.target === 'claude' ? panel.marker : editor || (agy ? t('agyReady') : null);
 			panel.selection.setText(label ? (offline ? label : `⧉ ${label}`) : '');
 			panel.selection.toggleClass('is-offline', offline);
 			panel.selection.setAttr('title', failure);

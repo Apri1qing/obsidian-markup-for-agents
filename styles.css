@@ -6,6 +6,10 @@
 .agent-annotation-highlight.is-codex,
 .agent-annotation-number.is-codex,
 .agent-comment-modal.is-codex { --annotation-color: var(--color-blue); }
+.agent-annotation-badge.is-agy,
+.agent-annotation-highlight.is-agy,
+.agent-annotation-number.is-agy,
+.agent-comment-modal.is-agy { --annotation-color: var(--color-green); }
 .agent-annotation-highlight {
 	background: color-mix(in srgb, var(--annotation-color) 18%, transparent);
 	border-bottom: 1px solid var(--annotation-color);
@@ -80,6 +84,7 @@
 }
 .agent-panel.is-claude { --annotation-color: var(--color-orange); }
 .agent-panel.is-codex { --annotation-color: var(--color-blue); }
+.agent-panel.is-agy { --annotation-color: var(--color-green); }
 .agent-panel-selection {
 	max-width: 100%;
 	padding: 0 8px;
